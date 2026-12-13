@@ -1,0 +1,902 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    font-family: var(--openidea-font-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
+    font-size: var(--openidea-font-size, 13px);
+    color: var(--openidea-fg, #e2e8f0);
+    background: var(--openidea-bg, #1e1f22);
+  }
+  .app {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: 14px 16px;
+    gap: 12px;
+  }
+  .preview-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    background: var(--openidea-bg-elevated, #2b2d30);
+    border: 1px solid var(--openidea-border, #393b40);
+  }
+  .preview-stage-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .preview-stage {
+    position: relative;
+    width: 210px;
+    height: 24px;
+    border-radius: 5px;
+    overflow: hidden;
+    border: 1px solid var(--openidea-border, #4b5059);
+    background: rgba(15, 23, 42, 0.55);
+  }
+  .preview-stage canvas { width: 100%; height: 100%; display: block; }
+  .preview-stage img {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    display: none;
+    pointer-events: none;
+    transform-origin: center center;
+  }
+  .preview-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .tabs {
+    display: flex;
+    gap: 6px;
+    border-bottom: 1px solid var(--openidea-border, #393b40);
+    padding-bottom: 8px;
+  }
+  .tab {
+    padding: 6px 12px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--openidea-fg-muted, #94a3b8);
+    cursor: pointer;
+    font-size: 13px;
+  }
+  .tab.active {
+    background: var(--openidea-bg-selected, #2e436e);
+    color: var(--openidea-fg-strong, #ffffff);
+    border-color: var(--openidea-accent, #3574f0);
+  }
+  .panel {
+    flex: 1;
+    overflow-y: auto;
+    min-height: 0;
+  }
+  .hidden { display: none !important; }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 10px;
+  }
+  .card {
+    padding: 12px;
+    border-radius: 8px;
+    border: 1px solid var(--openidea-border, #393b40);
+    background: var(--openidea-bg-elevated, #2b2d30);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    transition: border-color 0.15s;
+  }
+  .card:hover { border-color: var(--openidea-accent, #3574f0); }
+  .card.active {
+    border-color: var(--openidea-accent, #3574f0);
+    box-shadow: 0 0 0 1px var(--openidea-accent, #3574f0);
+  }
+  .card-title { font-weight: 600; color: var(--openidea-fg-strong, #fff); display: flex; justify-content: space-between; align-items: center; }
+  .card-desc { font-size: 12px; color: var(--openidea-fg-muted, #94a3b8); }
+  .badge {
+    font-size: 11px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--openidea-accent, #3574f0);
+    color: var(--openidea-fg-on-accent, #fff);
+  }
+  .upload-layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  .dropzone {
+    border: 1.5px dashed var(--openidea-border, #4b5059);
+    border-radius: 8px;
+    padding: 18px 12px;
+    text-align: center;
+    cursor: pointer;
+    background: var(--openidea-bg-elevated, #2b2d30);
+  }
+  .dropzone:hover, .dropzone.dragover {
+    border-color: var(--openidea-accent, #3574f0);
+    background: var(--openidea-bg-hover, #32353a);
+  }
+  .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+  .field label { font-size: 12px; color: var(--openidea-fg-muted, #94a3b8); }
+  .row { display: flex; gap: 10px; align-items: center; }
+  input[type="text"], select {
+    width: 100%;
+    padding: 6px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--openidea-border, #4b5059);
+    background: var(--openidea-bg-input, #1e1f22);
+    color: var(--openidea-fg, #e2e8f0);
+  }
+  input[type="color"] {
+    width: 36px;
+    height: 28px;
+    border: 1px solid var(--openidea-border, #4b5059);
+    border-radius: 4px;
+    background: transparent;
+    padding: 0;
+    cursor: pointer;
+  }
+  button.btn {
+    padding: 6px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--openidea-border, #4b5059);
+    background: var(--openidea-bg-elevated, #2b2d30);
+    color: var(--openidea-fg, #e2e8f0);
+    cursor: pointer;
+    font-size: 12px;
+  }
+  button.btn:hover { background: var(--openidea-bg-hover, #393b40); }
+  button.btn-primary {
+    background: var(--openidea-accent, #3574f0);
+    border-color: var(--openidea-accent, #3574f0);
+    color: var(--openidea-fg-on-accent, #ffffff);
+    font-weight: 500;
+  }
+  button.btn-danger {
+    color: var(--openidea-danger, #f87171);
+    border-color: rgba(248, 113, 113, 0.35);
+  }
+  .custom-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 310px;
+    overflow-y: auto;
+  }
+  .custom-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 7px;
+    border: 1px solid var(--openidea-border, #393b40);
+    background: var(--openidea-bg-elevated, #2b2d30);
+  }
+  .custom-item.active { border-color: var(--openidea-accent, #3574f0); }
+  .custom-thumb {
+    width: 28px;
+    height: 22px;
+    object-fit: contain;
+    border-radius: 4px;
+    background: rgba(15, 23, 42, 0.45);
+    padding: 2px;
+  }
+  .status-msg {
+    font-size: 12px;
+    color: var(--openidea-success, #4ade80);
+    min-height: 16px;
+  }
+  .status-err { color: var(--openidea-danger, #f87171); }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Top live preview bar -->
+  <div class="preview-bar">
+    <div class="preview-stage-wrap">
+      <div class="preview-stage" id="preview-stage">
+        <canvas id="preview-canvas"></canvas>
+        <img id="preview-sprite" alt="" />
+      </div>
+      <span id="preview-label" style="font-size:12px;color:var(--openidea-fg-muted,#94a3b8);">Nyan Cat</span>
+    </div>
+    <div class="preview-controls">
+      <label style="font-size:12px;display:flex;align-items:center;gap:4px;">
+        <input type="checkbox" id="chk-indet" checked /> 不定进度折返
+      </label>
+      <input type="range" id="rng-frac" min="0" max="100" value="65" style="width:90px;" disabled />
+      <button class="btn" id="btn-demo">在状态栏演示</button>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab active" data-tab="builtin">内置皮肤 (5)</button>
+    <button class="tab" data-tab="custom">自定义上传皮肤</button>
+  </div>
+
+  <!-- Tab 1: Built-in -->
+  <div id="tab-builtin" class="panel">
+    <div class="grid" id="builtin-grid"></div>
+  </div>
+
+  <!-- Tab 2: Custom upload -->
+  <div id="tab-custom" class="panel hidden">
+    <div class="upload-layout">
+      <div>
+        <div class="dropzone" id="dropzone">
+          <div style="font-weight:600;margin-bottom:4px;">点击或拖入图片上传自定义皮肤</div>
+          <div style="font-size:12px;color:var(--openidea-fg-muted,#94a3b8);">支持 PNG / GIF（保留动图！）/ WebP / SVG，≤ 1.5 MB</div>
+          <input type="file" id="file-input" accept="image/png,image/gif,image/webp,image/svg+xml" style="display:none;" />
+        </div>
+
+        <div class="field" style="margin-top:10px;">
+          <label>皮肤名称</label>
+          <input type="text" id="inp-name" placeholder="例如：我的橘猫 / 皮卡丘" maxlength="40" />
+        </div>
+
+        <div class="field">
+          <label>尾迹样式</label>
+          <select id="sel-trail">
+            <option value="auto">自动配色流光（根据图片主色生成）</option>
+            <option value="afterimage">图片残影拖尾（动态分身）</option>
+            <option value="rainbow">彩虹波浪 (Rainbow Wave)</option>
+            <option value="gradient">双色渐变 (Gradient)</option>
+            <option value="cyber">赛博霓虹 (Cyber Neon)</option>
+            <option value="sparkles">渐变 + 星光粒子 (Sparkles)</option>
+            <option value="solid">纯色填充 (Solid)</option>
+            <option value="none">无尾迹（仅显示角色）</option>
+          </select>
+        </div>
+
+        <div class="row" style="margin-bottom:10px;">
+          <div class="field" style="margin:0;flex:1;">
+            <label>主色</label>
+            <input type="color" id="inp-c1" value="#ff5c8a" />
+          </div>
+          <div class="field" style="margin:0;flex:1;">
+            <label>辅色</label>
+            <input type="color" id="inp-c2" value="#5c9dff" />
+          </div>
+          <div class="field" style="margin:0;flex:2;">
+            <label>角色高度 (<span id="lbl-sh">20</span>px)</label>
+            <input type="range" id="inp-sh" min="12" max="24" value="20" />
+          </div>
+        </div>
+
+        <div class="row" style="justify-content:space-between;margin-top:6px;">
+          <label style="font-size:12px;display:flex;align-items:center;gap:4px;">
+            <input type="checkbox" id="chk-flip" checked /> 折返时水平翻转
+          </label>
+          <button class="btn btn-primary" id="btn-save-custom">保存并应用</button>
+        </div>
+        <div id="status-msg" class="status-msg" style="margin-top:6px;"></div>
+      </div>
+
+      <div>
+        <div style="font-weight:600;margin-bottom:8px;">已保存的自定义皮肤 (<span id="custom-count">0</span>/20)</div>
+        <div id="custom-list" class="custom-list"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const RAINBOW = ["#FF3B30", "#FF9500", "#FFCC00", "#34C759", "#007AFF", "#AF52DE"];
+  const BUILTINS = [
+    { id: "nyan-cat", name: "经典彩虹猫 (Nyan Cat)", desc: "经典像素彩虹猫、波浪彩虹尾迹与闪烁像素星" },
+    { id: "shiba-run", name: "像素柴犬 (Shiba Run)", desc: "奔跑小柴犬与暖色落日流光尾迹" },
+    { id: "pixel-rocket", name: "像素火箭 (Pixel Rocket)", desc: "复古像素火箭、喷射尾焰与星空尾迹" },
+    { id: "cyber-slime", name: "薄荷史莱姆 (Mint Slime)", desc: "Q 弹像素史莱姆与清凉气泡尾迹" },
+    { id: "cyber-pulse", name: "赛博流光 (Cyber Pulse)", desc: "青粉霓虹渐变赛博能量波" },
+  ];
+
+  const appState = {
+    enabled: true,
+    activeSkinId: "nyan-cat",
+    speed: 1.0,
+    showSparkles: true,
+    flipOnBounce: true,
+    customSkins: [],
+    draftImageUrl: "",
+  };
+
+  const previewCanvas = document.getElementById("preview-canvas");
+  const pctx = previewCanvas.getContext("2d");
+  const previewStage = document.getElementById("preview-stage");
+  const previewSprite = document.getElementById("preview-sprite");
+  const previewLabel = document.getElementById("preview-label");
+  const chkIndet = document.getElementById("chk-indet");
+  const rngFrac = document.getElementById("rng-frac");
+  const statusMsg = document.getElementById("status-msg");
+
+  const inpName = document.getElementById("inp-name");
+  const selTrail = document.getElementById("sel-trail");
+  const inpC1 = document.getElementById("inp-c1");
+  const inpC2 = document.getElementById("inp-c2");
+  const inpSh = document.getElementById("inp-sh");
+  const lblSh = document.getElementById("lbl-sh");
+  const chkFlip = document.getElementById("chk-flip");
+
+  let previewTarget = { mode: "active" };
+  let animTime = 0;
+  let lastTs = performance.now();
+  let indetPos = 0.25;
+  let indetDir = 1;
+  let spriteUrlCache = "";
+
+  function post(obj) {
+    if (window.openidea && openidea.postMessage) {
+      openidea.postMessage(JSON.stringify(obj));
+    }
+  }
+
+  function setStatus(text, isErr = false) {
+    statusMsg.textContent = text;
+    statusMsg.className = isErr ? "status-msg status-err" : "status-msg";
+  }
+
+  // Tab switching
+  document.querySelectorAll(".tab").forEach((btn) => {
+    btn.onclick = () => {
+      document.querySelectorAll(".tab").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      const tab = btn.dataset.tab;
+      document.getElementById("tab-builtin").classList.toggle("hidden", tab !== "builtin");
+      document.getElementById("tab-custom").classList.toggle("hidden", tab !== "custom");
+      if (tab === "builtin") previewTarget = { mode: "active" };
+    };
+  });
+
+  chkIndet.onchange = () => { rngFrac.disabled = chkIndet.checked; };
+  inpSh.oninput = () => { lblSh.textContent = inpSh.value; };
+  document.getElementById("btn-demo").onclick = () => post({ op: "run-demo" });
+
+  // File drop & pick (prefers OpenIDEA native openFile dialog, falls back to HTML file input)
+  const dropzone = document.getElementById("dropzone");
+  const fileInput = document.getElementById("file-input");
+
+  function bytesToBase64(bytes) {
+    let binary = "";
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) {
+      binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    }
+    return btoa(binary);
+  }
+
+  function mimeFromFilename(name) {
+    const lower = String(name || "").toLowerCase();
+    if (lower.endsWith(".gif")) return "image/gif";
+    if (lower.endsWith(".webp")) return "image/webp";
+    if (lower.endsWith(".svg")) return "image/svg+xml";
+    if (lower.endsWith(".png")) return "image/png";
+    return null;
+  }
+
+  function rgbToHex(r, g, b) {
+    const clamp = (n) => Math.max(0, Math.min(255, Math.round(n)));
+    return "#" + [clamp(r), clamp(g), clamp(b)].map((v) => v.toString(16).padStart(2, "0")).join("");
+  }
+
+  function extractImagePalette(dataUrl) {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const size = 32;
+          const off = document.createElement("canvas");
+          off.width = size;
+          off.height = size;
+          const octx = off.getContext("2d");
+          octx.drawImage(img, 0, 0, size, size);
+          const pixels = octx.getImageData(0, 0, size, size).data;
+          const buckets = new Map();
+
+          for (let i = 0; i < pixels.length; i += 4) {
+            const a = pixels[i + 3];
+            if (a < 100) continue;
+            const r = pixels[i], g = pixels[i + 1], b = pixels[i + 2];
+            const max = Math.max(r, g, b), min = Math.min(r, g, b);
+            const sat = max === 0 ? 0 : (max - min) / max;
+            const lum = (r * 0.299 + g * 0.587 + b * 0.114) / 255;
+            // Skip near-white / near-black low-saturation background pixels
+            if ((lum > 0.94 || lum < 0.08) && sat < 0.15) continue;
+
+            // Quantize into 24-step buckets so similar hues merge nicely
+            const qr = Math.round(r / 24) * 24;
+            const qg = Math.round(g / 24) * 24;
+            const qb = Math.round(b / 24) * 24;
+            const key = `${qr},${qg},${qb}`;
+            const weight = 1 + sat * 3.5;
+            const entry = buckets.get(key) || { w: 0, r: 0, g: 0, b: 0 };
+            entry.w += weight;
+            entry.r += r * weight;
+            entry.g += g * weight;
+            entry.b += b * weight;
+            buckets.set(key, entry);
+          }
+
+          const ranked = [...buckets.values()]
+            .sort((a, b) => b.w - a.w)
+            .map((e) => [e.r / e.w, e.g / e.w, e.b / e.w]);
+
+          if (ranked.length === 0) {
+            resolve(["#ff5c8a", "#5c9dff"]);
+            return;
+          }
+          const primary = ranked[0];
+          // Pick a visually distinct second color from the image
+          let secondary = ranked.find((c) => {
+            const dr = c[0] - primary[0], dg = c[1] - primary[1], db = c[2] - primary[2];
+            return Math.sqrt(dr * dr + dg * dg + db * db) > 55;
+          });
+          if (!secondary) {
+            // Derive a harmonious brighter tint from primary
+            secondary = [
+              Math.min(255, primary[0] + 45),
+              Math.min(255, primary[1] + 45),
+              Math.min(255, primary[2] + 45),
+            ];
+          }
+          resolve([
+            rgbToHex(primary[0], primary[1], primary[2]),
+            rgbToHex(secondary[0], secondary[1], secondary[2]),
+          ]);
+        } catch {
+          resolve(["#ff5c8a", "#5c9dff"]);
+        }
+      };
+      img.onerror = () => resolve(["#ff5c8a", "#5c9dff"]);
+      img.src = dataUrl;
+    });
+  }
+
+  async function applyDraftImage(dataUrl, rawName) {
+    appState.draftImageUrl = dataUrl;
+    if (!inpName.value.trim()) {
+      inpName.value = String(rawName || "").replace(/\.[^.]+$/, "").slice(0, 32);
+    }
+    const [c1, c2] = await extractImagePalette(dataUrl);
+    inpC1.value = c1;
+    inpC2.value = c2;
+    previewTarget = { mode: "draft" };
+    setStatus(`已加载图片并自动提取配色 (${c1} → ${c2})，确认后点「保存并应用」`);
+  }
+
+  dropzone.onclick = async () => {
+    if (window.openidea && typeof openidea.openFile === "function") {
+      try {
+        const picked = await openidea.openFile({
+          filters: [{ name: "Images (PNG/GIF/WebP/SVG)", extensions: ["png", "gif", "webp", "svg"] }],
+        });
+        if (!picked) return;
+        const mime = mimeFromFilename(picked.name);
+        if (!mime) {
+          setStatus("仅支持 PNG / GIF / WebP / SVG 图片格式", true);
+          return;
+        }
+        let bytes;
+        if (picked.data instanceof Uint8Array) bytes = picked.data;
+        else if (picked.data instanceof ArrayBuffer) bytes = new Uint8Array(picked.data);
+        else if (Array.isArray(picked.data)) bytes = new Uint8Array(picked.data);
+        else {
+          setStatus("无法读取所选文件内容", true);
+          return;
+        }
+        if (bytes.byteLength > 1_000_000) {
+          setStatus("图片体积过大，请选择 1 MB 以内的图片（推荐小图或 GIF）", true);
+          return;
+        }
+        const dataUrl = `data:${mime};base64,${bytesToBase64(bytes)}`;
+        await applyDraftImage(dataUrl, picked.name);
+        return;
+      } catch (err) {
+        console.warn("openidea.openFile fallback:", err);
+      }
+    }
+    fileInput.click();
+  };
+
+  dropzone.ondragover = (e) => { e.preventDefault(); dropzone.classList.add("dragover"); };
+  dropzone.ondragleave = () => dropzone.classList.remove("dragover");
+  dropzone.ondrop = (e) => {
+    e.preventDefault();
+    dropzone.classList.remove("dragover");
+    if (e.dataTransfer && e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+  };
+  fileInput.onchange = () => {
+    if (fileInput.files && fileInput.files[0]) handleFile(fileInput.files[0]);
+  };
+
+  function handleFile(file) {
+    const allowed = ["image/png", "image/gif", "image/webp", "image/svg+xml"];
+    if (!allowed.includes(file.type)) {
+      setStatus("仅支持 PNG / GIF / WebP / SVG 图片格式", true);
+      return;
+    }
+    if (file.size > 1_000_000) {
+      setStatus("图片体积过大，请选择 1 MB 以内的图片（推荐高度 16~48px 的小图或 GIF）", true);
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      void applyDraftImage(String(reader.result || ""), file.name);
+    };
+    reader.readAsDataURL(file);
+  }
+
+  document.getElementById("btn-save-custom").onclick = () => {
+    if (!appState.draftImageUrl) {
+      setStatus("请先上传一张 PNG / GIF / WebP / SVG 图片", true);
+      return;
+    }
+    const skin = {
+      id: "custom:" + Date.now().toString(36),
+      name: inpName.value.trim() || "自定义皮肤",
+      imageDataUrl: appState.draftImageUrl,
+      trailStyle: selTrail.value,
+      primaryColor: inpC1.value,
+      secondaryColor: inpC2.value,
+      spriteHeight: Number(inpSh.value) || 20,
+      flipOnBounce: chkFlip.checked,
+    };
+    post({ op: "save-custom-skin", skin });
+    previewTarget = { mode: "active" };
+    setStatus("已保存并应用到状态栏进度条！");
+  };
+
+  function renderUI() {
+    const grid = document.getElementById("builtin-grid");
+    grid.innerHTML = BUILTINS.map((b) => {
+      const active = appState.activeSkinId === b.id;
+      return `
+        <div class="card ${active ? "active" : ""}" data-skin="${b.id}">
+          <div class="card-title">
+            <span>${b.name}</span>
+            ${active ? '<span class="badge">使用中</span>' : ""}
+          </div>
+          <div class="card-desc">${b.desc}</div>
+        </div>
+      `;
+    }).join("");
+
+    grid.querySelectorAll(".card").forEach((el) => {
+      el.onclick = () => {
+        const skinId = el.dataset.skin;
+        appState.activeSkinId = skinId;
+        previewTarget = { mode: "active" };
+        post({ op: "select-skin", skinId });
+        renderUI();
+      };
+    });
+
+    document.getElementById("custom-count").textContent = String(appState.customSkins.length);
+    const list = document.getElementById("custom-list");
+    if (appState.customSkins.length === 0) {
+      list.innerHTML = '<div class="card-desc">还没有上传过自定义皮肤。在左侧拖入一张透明底 PNG 或动态 GIF 试试！</div>';
+    } else {
+      list.innerHTML = appState.customSkins.map((c) => {
+        const active = appState.activeSkinId === c.id;
+        return `
+          <div class="custom-item ${active ? "active" : ""}">
+            <div class="row" style="min-width:0;flex:1;">
+              <img class="custom-thumb" src="${c.imageDataUrl}" alt="" />
+              <div style="min-width:0;">
+                <div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(c.name)}</div>
+                <div class="card-desc">${c.trailStyle} · ${c.spriteHeight}px</div>
+              </div>
+            </div>
+            <div class="row" style="gap:6px;">
+              <button class="btn ${active ? "btn-primary" : ""}" data-use="${c.id}">${active ? "使用中" : "启用"}</button>
+              <button class="btn btn-danger" data-del="${c.id}">删除</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      list.querySelectorAll("[data-use]").forEach((btn) => {
+        btn.onclick = () => {
+          const skinId = btn.dataset.use;
+          appState.activeSkinId = skinId;
+          previewTarget = { mode: "active" };
+          post({ op: "select-skin", skinId });
+          renderUI();
+        };
+      });
+      list.querySelectorAll("[data-del]").forEach((btn) => {
+        btn.onclick = () => {
+          const skinId = btn.dataset.del;
+          post({ op: "delete-custom-skin", skinId });
+        };
+      });
+    }
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+
+  function currentPreviewSkin() {
+    if (previewTarget.mode === "draft" && appState.draftImageUrl) {
+      return {
+        id: "draft",
+        name: (inpName.value.trim() || "自定义预览") + " (预览)",
+        custom: {
+          imageDataUrl: appState.draftImageUrl,
+          trailStyle: selTrail.value,
+          primaryColor: inpC1.value,
+          secondaryColor: inpC2.value,
+          spriteHeight: Number(inpSh.value) || 20,
+          flipOnBounce: chkFlip.checked,
+        },
+      };
+    }
+    const foundCustom = appState.customSkins.find((c) => c.id === appState.activeSkinId);
+    if (foundCustom) {
+      return { id: foundCustom.id, name: foundCustom.name, custom: foundCustom };
+    }
+    const foundBuiltin = BUILTINS.find((b) => b.id === appState.activeSkinId) || BUILTINS[0];
+    return { id: foundBuiltin.id, name: foundBuiltin.name, custom: null };
+  }
+
+  // Minimal shared preview renderer
+  function drawRainbow(x0, x1, h, t) {
+    const startX = Math.min(x0, x1), endX = Math.max(x0, x1);
+    if (endX - startX <= 1) return;
+    const bandH = (h - 4) / RAINBOW.length;
+    const phase = Math.floor(t * 7);
+    for (let sx = startX; sx < endX; sx += 6) {
+      const wave = (((Math.floor((sx - startX) / 6) + phase) % 2) === 0) ? -1 : 1;
+      for (let i = 0; i < RAINBOW.length; i++) {
+        pctx.fillStyle = RAINBOW[i];
+        pctx.fillRect(sx, 2 + i * bandH + wave * 0.7, Math.min(6.5, endX - sx), bandH + 0.4);
+      }
+    }
+  }
+
+  function drawGrad(x0, x1, h, c1, c2, dir) {
+    const startX = Math.min(x0, x1), endX = Math.max(x0, x1);
+    if (endX - startX <= 1) return;
+    const g = pctx.createLinearGradient(dir >= 0 ? startX : endX, 0, dir >= 0 ? endX : startX, 0);
+    g.addColorStop(0, c1 + "55");
+    g.addColorStop(0.65, c1);
+    g.addColorStop(1, c2);
+    pctx.fillStyle = g;
+    pctx.beginPath();
+    pctx.roundRect(startX, 3, endX - startX, h - 6, 3);
+    pctx.fill();
+  }
+
+  function drawStars(w, h, t, col) {
+    for (let i = 0; i < 6; i++) {
+      const x = w - (((i * 37.3 * 13 + t * (26 + (i % 3) * 12)) % (w + 10)));
+      const y = 3 + ((i * 7 + 3) % Math.max(4, h - 6));
+      const b = Math.sin(t * 6 + i * 2.1) > -0.2 ? 1 : 0.25;
+      pctx.fillStyle = col || `rgba(255,255,255,${0.85 * b})`;
+      pctx.fillRect(Math.round(x), Math.round(y), 2, 2);
+    }
+  }
+
+  function drawNyan(cx, cy, t, flip) {
+    pctx.save();
+    pctx.translate(cx, cy);
+    if (flip) pctx.scale(-1, 1);
+    const f = Math.floor(t * 10) % 4;
+    pctx.translate(0, (f === 1 || f === 3) ? -0.8 : 0.4);
+    pctx.fillStyle = "#94A3B8"; const ty = f % 2 === 0 ? 0 : -2; pctx.fillRect(-13, ty, 3, 2); pctx.fillRect(-15, ty - 1, 2, 2);
+    pctx.fillStyle = "#64748B"; const ls = f % 2 === 0 ? 0 : 1.5;
+    pctx.fillRect(-9 + ls, 5, 2.5, 2.5); pctx.fillRect(-4 - ls, 5, 2.5, 2.5); pctx.fillRect(2 + ls, 5, 2.5, 2.5); pctx.fillRect(6 - ls, 5, 2.5, 2.5);
+    pctx.fillStyle = "#1E293B"; pctx.fillRect(-10, -6, 15, 12);
+    pctx.fillStyle = "#FDE68A"; pctx.fillRect(-9, -5, 13, 10);
+    pctx.fillStyle = "#FF85C0"; pctx.fillRect(-7.5, -3.5, 10, 7);
+    pctx.fillStyle = "#FF2D55"; pctx.fillRect(-6, -2, 1.5, 1.5); pctx.fillRect(-2, 0.5, 1.5, 1.5); pctx.fillRect(0.5, -2.5, 1.5, 1.5);
+    pctx.fillStyle = "#1E293B"; pctx.fillRect(2, -4, 9, 9);
+    pctx.fillStyle = "#CBD5E1"; pctx.fillRect(3, -3, 7, 7);
+    pctx.fillStyle = "#1E293B"; pctx.fillRect(2.5, -6, 2.5, 2.5); pctx.fillRect(8, -6, 2.5, 2.5);
+    pctx.fillStyle = "#CBD5E1"; pctx.fillRect(3, -5.2, 1.5, 1.8); pctx.fillRect(8.5, -5.2, 1.5, 1.8);
+    pctx.fillStyle = "#0F172A"; pctx.fillRect(4.5, -1, 1.5, 1.5); pctx.fillRect(8, -1, 1.5, 1.5);
+    pctx.fillStyle = "#FF85C0"; pctx.fillRect(3.5, 1.2, 1.5, 1.3); pctx.fillRect(8.8, 1.2, 1.5, 1.3);
+    pctx.restore();
+  }
+
+  function drawShiba(cx, cy, t, flip) {
+    pctx.save(); pctx.translate(cx, cy); if (flip) pctx.scale(-1, 1);
+    const f = Math.floor(t * 10) % 2; pctx.translate(0, f === 0 ? -0.6 : 0.6);
+    pctx.fillStyle = "#D97706"; pctx.fillRect(-12, -4, 3, 4);
+    pctx.fillStyle = "#F59E0B"; const s = f === 0 ? 1.5 : -1.5;
+    pctx.fillRect(-8 + s, 4, 2.4, 3.5); pctx.fillRect(-4 - s, 4, 2.4, 3.5); pctx.fillRect(2 - s, 4, 2.4, 3.5); pctx.fillRect(5 + s, 4, 2.4, 3.5);
+    pctx.beginPath(); pctx.roundRect(-9, -3, 14, 8, 3); pctx.fill();
+    pctx.fillStyle = "#FEF3C7"; pctx.fillRect(-7, 1, 10, 3.5);
+    pctx.fillStyle = "#F59E0B"; pctx.beginPath(); pctx.roundRect(2, -6, 9, 8.5, 3); pctx.fill();
+    pctx.fillStyle = "#B45309"; pctx.fillRect(3, -8, 2.4, 2.5); pctx.fillRect(8, -8, 2.4, 2.5);
+    pctx.fillStyle = "#FEF3C7"; pctx.fillRect(4.5, -1, 6.5, 3.5);
+    pctx.fillStyle = "#1E293B"; pctx.fillRect(5.2, -3.2, 1.5, 1.5); pctx.fillRect(8.5, -3.2, 1.5, 1.5); pctx.fillRect(9.8, -0.5, 1.8, 1.4);
+    pctx.restore();
+  }
+
+  function drawRocket(cx, cy, t, flip) {
+    pctx.save(); pctx.translate(cx, cy); if (flip) pctx.scale(-1, 1);
+    const fl = Math.sin(t * 28) * 2.5;
+    pctx.fillStyle = "#FF6B00"; pctx.beginPath(); pctx.moveTo(-9, -3); pctx.lineTo(-16 - fl, 0); pctx.lineTo(-9, 3); pctx.fill();
+    pctx.fillStyle = "#FDE047"; pctx.beginPath(); pctx.moveTo(-9, -1.6); pctx.lineTo(-13 - fl * 0.6, 0); pctx.lineTo(-9, 1.6); pctx.fill();
+    pctx.fillStyle = "#EF4444"; pctx.fillRect(-9, -6, 5, 2.5); pctx.fillRect(-9, 3.5, 5, 2.5);
+    pctx.fillStyle = "#F8FAFC"; pctx.beginPath(); pctx.roundRect(-8, -4.5, 15, 9, 3); pctx.fill();
+    pctx.fillStyle = "#EF4444"; pctx.beginPath(); pctx.moveTo(6, -4.5); pctx.lineTo(12, 0); pctx.lineTo(6, 4.5); pctx.fill();
+    pctx.fillStyle = "#0EA5E9"; pctx.beginPath(); pctx.arc(1, 0, 2.3, 0, Math.PI * 2); pctx.fill();
+    pctx.restore();
+  }
+
+  function drawSlime(cx, cy, t, flip) {
+    pctx.save(); pctx.translate(cx, cy + 1); if (flip) pctx.scale(-1, 1);
+    const b = Math.abs(Math.sin(t * 8));
+    pctx.translate(0, -b * 2.5); pctx.scale(1 + (1 - b) * 0.14, 1 - (1 - b) * 0.14);
+    pctx.fillStyle = "#2DD4BF"; pctx.beginPath(); pctx.arc(0, 1, 7.5, Math.PI, 0); pctx.lineTo(7.5, 4.5); pctx.quadraticCurveTo(0, 6.2, -7.5, 4.5); pctx.fill();
+    pctx.fillStyle = "rgba(255,255,255,0.65)"; pctx.fillRect(-4, -3.5, 2.5, 2);
+    pctx.fillStyle = "#0F172A"; pctx.fillRect(0.5, -1, 1.6, 2.2); pctx.fillRect(4, -1, 1.6, 2.2);
+    pctx.fillStyle = "#F472B6"; pctx.fillRect(-0.8, 1.2, 1.4, 1); pctx.fillRect(5.2, 1.2, 1.4, 1);
+    pctx.restore();
+  }
+
+  function drawCyber(cx, cy, t) {
+    const p = 0.85 + Math.sin(t * 10) * 0.2;
+    pctx.save(); pctx.translate(cx, cy);
+    const g = pctx.createRadialGradient(0, 0, 1, 0, 0, 9 * p);
+    g.addColorStop(0, "#fff"); g.addColorStop(0.4, "#22D3EE"); g.addColorStop(1, "rgba(236,72,153,0)");
+    pctx.fillStyle = g; pctx.beginPath(); pctx.arc(0, 0, 9 * p, 0, Math.PI * 2); pctx.fill();
+    pctx.fillStyle = "#fff"; pctx.beginPath(); pctx.moveTo(5, 0); pctx.lineTo(0, -3.5); pctx.lineTo(-5, 0); pctx.lineTo(0, 3.5); pctx.fill();
+    pctx.restore();
+  }
+
+  function tickPreview(now) {
+    const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
+    lastTs = now;
+    animTime += dt * appState.speed;
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    const w = previewStage.clientWidth || 210;
+    const h = previewStage.clientHeight || 24;
+    if (previewCanvas.width !== Math.round(w * dpr) || previewCanvas.height !== Math.round(h * dpr)) {
+      previewCanvas.width = Math.round(w * dpr);
+      previewCanvas.height = Math.round(h * dpr);
+    }
+    pctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    pctx.clearRect(0, 0, w, h);
+
+    let headX, trailStartX, dir = 1;
+    if (chkIndet.checked) {
+      indetPos += indetDir * dt * 0.62 * appState.speed;
+      if (indetPos >= 1) { indetPos = 1; indetDir = -1; }
+      else if (indetPos <= 0) { indetPos = 0; indetDir = 1; }
+      dir = indetDir;
+      headX = 14 + indetPos * (w - 28);
+      trailStartX = dir >= 0 ? Math.max(0, headX - w * 0.58) : Math.min(w, headX + w * 0.58);
+    } else {
+      const f = Number(rngFrac.value) / 100;
+      headX = 14 + f * (w - 28);
+      trailStartX = 0;
+    }
+
+    const cur = currentPreviewSkin();
+    previewLabel.textContent = cur.name;
+
+    if (cur.custom) {
+      const c = cur.custom;
+      const flip = dir < 0 && c.flipOnBounce;
+      if (spriteUrlCache !== c.imageDataUrl) {
+        spriteUrlCache = c.imageDataUrl;
+        previewSprite.src = spriteUrlCache;
+      }
+      const sh = Math.min(h, Math.max(12, c.spriteHeight || 20));
+      if (c.trailStyle === "auto") {
+        drawGrad(trailStartX, headX, h, c.primaryColor, c.secondaryColor, dir);
+        drawStars(w, h, animTime, c.secondaryColor);
+      } else if (c.trailStyle === "afterimage") {
+        if (previewSprite.complete && previewSprite.naturalWidth > 0) {
+          const drawW = sh * (previewSprite.naturalWidth / previewSprite.naturalHeight);
+          const copies = 5;
+          const step = Math.max(8, drawW * 0.65);
+          drawGrad(headX - dir * (step * copies + drawW * 0.3), headX, h, c.primaryColor, c.secondaryColor, dir);
+          for (let i = copies; i >= 1; i--) {
+            const gx = headX - dir * step * i;
+            const scale = 1 - i * 0.08;
+            pctx.save();
+            pctx.globalAlpha = Math.max(0.08, 0.52 - i * 0.09);
+            pctx.translate(gx, h / 2);
+            pctx.scale((flip ? -1 : 1) * scale, scale);
+            pctx.drawImage(previewSprite, -drawW / 2, -sh / 2, drawW, sh);
+            pctx.restore();
+          }
+          drawStars(w, h, animTime, c.secondaryColor);
+        }
+      } else if (c.trailStyle === "rainbow") {
+        drawRainbow(trailStartX, headX, h, animTime);
+        drawStars(w, h, animTime);
+      } else if (c.trailStyle === "gradient" || c.trailStyle === "sparkles") {
+        drawGrad(trailStartX, headX, h, c.primaryColor, c.secondaryColor, dir);
+        drawStars(w, h, animTime, c.trailStyle === "sparkles" ? "#FDE047" : c.secondaryColor);
+      } else if (c.trailStyle === "cyber") {
+        drawGrad(trailStartX, headX, h, "#06B6D4", "#EC4899", dir);
+        drawStars(w, h, animTime, "#67E8F9");
+      } else if (c.trailStyle === "solid") {
+        pctx.fillStyle = c.primaryColor;
+        pctx.fillRect(Math.min(trailStartX, headX), 4, Math.abs(headX - trailStartX), h - 8);
+      }
+      previewSprite.style.display = "block";
+      previewSprite.style.height = `${sh}px`;
+      previewSprite.style.width = "auto";
+      previewSprite.style.transform = `translate(${Math.round(headX - sh / 2)}px, -50%) scaleX(${flip ? -1 : 1})`;
+    } else {
+      previewSprite.style.display = "none";
+      const flip = dir < 0 && appState.flipOnBounce;
+      if (cur.id === "shiba-run") {
+        drawGrad(trailStartX, headX, h, "#FF9F43", "#FF6B6B", dir);
+        drawStars(w, h, animTime, "#FDE047");
+        drawShiba(headX, h / 2, animTime, flip);
+      } else if (cur.id === "pixel-rocket") {
+        drawGrad(trailStartX, headX, h, "#1D4ED8", "#38BDF8", dir);
+        drawStars(w, h, animTime, "#E0F2FE");
+        drawRocket(headX, h / 2, animTime, flip);
+      } else if (cur.id === "cyber-slime") {
+        drawGrad(trailStartX, headX, h, "#14B8A6", "#60A5FA", dir);
+        drawStars(w, h, animTime, "#99F6E4");
+        drawSlime(headX, h / 2, animTime, flip);
+      } else if (cur.id === "cyber-pulse") {
+        drawGrad(trailStartX, headX, h, "#06B6D4", "#EC4899", dir);
+        drawStars(w, h, animTime, "#F472B6");
+        drawCyber(headX, h / 2, animTime);
+      } else {
+        drawRainbow(trailStartX, headX, h, animTime);
+        drawStars(w, h, animTime);
+        drawNyan(headX, h / 2, animTime, flip);
+      }
+    }
+    requestAnimationFrame(tickPreview);
+  }
+
+  if (window.openidea) {
+    if (openidea.onMessage) {
+      openidea.onMessage((raw) => {
+        try {
+          const msg = JSON.parse(raw);
+          if (msg.kind === "studio-state") {
+            appState.enabled = msg.enabled !== false;
+            appState.activeSkinId = msg.activeSkinId || "nyan-cat";
+            appState.speed = msg.speed || 1.0;
+            appState.showSparkles = msg.showSparkles !== false;
+            appState.flipOnBounce = msg.flipOnBounce !== false;
+            appState.customSkins = Array.isArray(msg.customSkins) ? msg.customSkins : [];
+            renderUI();
+          }
+        } catch (err) {
+          console.error(err);
+        }
+      });
+    }
+    post({ op: "init" });
+  }
+
+  renderUI();
+  requestAnimationFrame(tickPreview);
+})();
+</script>
+</body>
+</html>

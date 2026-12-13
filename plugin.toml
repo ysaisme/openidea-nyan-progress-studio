@@ -1,0 +1,70 @@
+id = "iysaa.nyan-progress-studio"
+name = "Nyan Progress Studio"
+version = "0.1.0"
+description-file = "description.md"
+authors = ["IYsaa"]
+homepage = "https://github.com/ysaisme/openidea-nyan-progress-studio"
+license = "MIT"
+change-notes-file = "CHANGELOG.md"
+categories = ["themes", "tools"]
+icon = "icon.svg"
+icon-dark = "icon_dark.svg"
+engines.openidea = "^1.23"
+wasm = "dist/plugin.wasm"
+activation = [
+  "on-event:settings-changed",
+  "on-command:*",
+]
+
+[capabilities]
+required = ["storage", "events"]
+
+[capabilities.reasons]
+"storage" = "Save your selected progress bar skin and any custom PNG/GIF/WebP/SVG skins you upload in Skin Studio."
+"events" = "React immediately when you change Nyan Progress Studio settings."
+
+[[contributes.progressBar]]
+id = "nyan-bar"
+web = "web/progress/index.html"
+width = 160
+height = 22
+surfaces = ["status-bar"]
+
+[[contributes.dialogs]]
+id = "studio"
+title = "Nyan Progress Studio"
+web = "web/studio/index.html"
+width = 760
+height = 580
+
+[[contributes.commands]]
+id = "open-studio"
+title = "Nyan Progress Studio: Open Skin Studio (Upload Custom Skin)"
+category = "Nyan Progress Studio"
+
+[[contributes.commands]]
+id = "toggle"
+title = "Nyan Progress Studio: Toggle"
+category = "Nyan Progress Studio"
+
+[[contributes.commands]]
+id = "next-skin"
+title = "Nyan Progress Studio: Switch to Next Skin"
+category = "Nyan Progress Studio"
+
+[[contributes.commands]]
+id = "preview-task"
+title = "Nyan Progress Studio: Run Demo Progress"
+category = "Nyan Progress Studio"
+
+[[contributes.menus]]
+menu = "tools"
+command = "open-studio"
+
+[[contributes.menus]]
+menu = "tools"
+command = "preview-task"
+
+[contributes.settings]
+title = "Nyan Progress Studio"
+schema = "settings.schema.json"

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40" fill="none">
+  <rect x="2" y="2" width="36" height="36" rx="9" fill="#0F172A" stroke="#334155" stroke-width="1.5"/>
+  <!-- Rainbow trail -->
+  <rect x="5" y="13" width="16" height="2.4" rx="1" fill="#FF3B30"/>
+  <rect x="5" y="15.4" width="16" height="2.4" rx="1" fill="#FF9500"/>
+  <rect x="5" y="17.8" width="16" height="2.4" rx="1" fill="#FFCC00"/>
+  <rect x="5" y="20.2" width="16" height="2.4" rx="1" fill="#34C759"/>
+  <rect x="5" y="22.6" width="16" height="2.4" rx="1" fill="#007AFF"/>
+  <rect x="5" y="25" width="16" height="2.4" rx="1" fill="#AF52DE"/>
+  <!-- Pop-tart body -->
+  <rect x="16" y="12.5" width="12.5" height="14.5" rx="2.5" fill="#FDE68A" stroke="#1E293B" stroke-width="1.2"/>
+  <rect x="18" y="14.5" width="8.5" height="10.5" rx="1.5" fill="#FF85C0"/>
+  <circle cx="20.2" cy="17" r="0.9" fill="#FF2D55"/>
+  <circle cx="24" cy="19.5" r="0.9" fill="#FF2D55"/>
+  <circle cx="21" cy="22.2" r="0.9" fill="#FF2D55"/>
+  <!-- Cat head -->
+  <path d="M26 15L27.2 12L29.5 14.5H32L34.3 12L35.5 15V22.5C35.5 24.4 33.9 26 32 26H29.5C27.6 26 26 24.4 26 22.5V15Z" fill="#94A3B8" stroke="#1E293B" stroke-width="1.2"/>
+  <circle cx="29" cy="19.5" r="1.1" fill="#0F172A"/>
+  <circle cx="33" cy="19.5" r="1.1" fill="#0F172A"/>
+  <circle cx="28" cy="21.5" r="1" fill="#FF85C0"/>
+  <circle cx="34" cy="21.5" r="1" fill="#FF85C0"/>
+  <!-- Twinkling stars -->
+  <rect x="8" y="8" width="2" height="2" fill="#FFFFFF"/>
+  <rect x="31" y="7" width="2" height="2" fill="#FDE047"/>
+  <rect x="11" y="30" width="2" height="2" fill="#38BDF8"/>
+</svg>

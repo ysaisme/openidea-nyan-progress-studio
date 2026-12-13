@@ -1,0 +1,75 @@
+{
+  "properties": {
+    "enabled": {
+      "type": "boolean",
+      "title": "Enable Nyan Progress Studio",
+      "description": "Replace the status-bar background task progress indicator with a themed skin.",
+      "default": true
+    },
+    "skin": {
+      "type": "string",
+      "title": "Built-in skin",
+      "description": "Tip: To upload your own custom PNG / animated GIF / WebP / SVG skin, open Tools › Nyan Progress Studio: Open Skin Studio in the main window (or press ⌘⇧A and search 'Skin Studio').",
+      "presentation": "select",
+      "enum": ["nyan-cat", "shiba-run", "pixel-rocket", "cyber-slime", "cyber-pulse"],
+      "default": "nyan-cat",
+      "enumOptions": [
+        {
+          "value": "nyan-cat",
+          "label": "Nyan Cat",
+          "description": "Classic pixel Pop-Tart cat with wavy rainbow trail & stars",
+          "icon": "icons/nyan-cat.svg"
+        },
+        {
+          "value": "shiba-run",
+          "label": "Shiba Run",
+          "description": "Sprinting pixel Shiba Inu with warm sunset trail",
+          "icon": "icons/shiba-run.svg"
+        },
+        {
+          "value": "pixel-rocket",
+          "label": "Pixel Rocket",
+          "description": "Retro spacecraft with plasma exhaust and starfield",
+          "icon": "icons/pixel-rocket.svg"
+        },
+        {
+          "value": "cyber-slime",
+          "label": "Mint Slime",
+          "description": "Bouncy pixel slime with pastel bubble trail",
+          "icon": "icons/cyber-slime.svg"
+        },
+        {
+          "value": "cyber-pulse",
+          "label": "Cyber Pulse",
+          "description": "Sleek neon cyan-to-magenta energy wave",
+          "icon": "icons/cyber-pulse.svg"
+        }
+      ]
+    },
+    "speed": {
+      "type": "number",
+      "title": "Animation speed",
+      "group": "Animation",
+      "description": "Multiplier for sprite animation and indeterminate bounce speed.",
+      "presentation": "slider",
+      "minimum": 0.5,
+      "maximum": 2.5,
+      "step": 0.25,
+      "default": 1.0
+    },
+    "showSparkles": {
+      "type": "boolean",
+      "title": "Show sparkles & stars",
+      "group": "Animation",
+      "description": "Draw twinkling pixel stars and particles around the progress trail.",
+      "default": true
+    },
+    "flipOnBounce": {
+      "type": "boolean",
+      "title": "Flip character on return",
+      "group": "Animation",
+      "description": "Mirror the character horizontally when bouncing back during indeterminate tasks.",
+      "default": true
+    }
+  }
+}
