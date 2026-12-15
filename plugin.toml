@@ -1,6 +1,6 @@
 id = "iysaa.nyan-progress-studio"
 name = "Nyan Progress Studio"
-version = "0.1.0"
+version = "0.1.1"
 description-file = "description.md"
 authors = ["IYsaa"]
 homepage = "https://github.com/ysaisme/openidea-nyan-progress-studio"
@@ -12,6 +12,7 @@ icon-dark = "icon_dark.svg"
 engines.openidea = "^1.23"
 wasm = "dist/plugin.wasm"
 activation = [
+  "on-startup-finished",
   "on-event:settings-changed",
   "on-command:*",
 ]

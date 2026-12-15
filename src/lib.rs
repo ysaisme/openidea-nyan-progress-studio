@@ -12,6 +12,8 @@ const VIEW_STUDIO: &str = "studio";
 const KEY_CUSTOM_SKINS: &str = "custom.skins.v1";
 const KEY_ACTIVE_SKIN_OVERRIDE: &str = "override.activeSkin";
 const KEY_ENABLED_OVERRIDE: &str = "override.enabled";
+const KEY_SEEN_SKIN_SETTING: &str = "seen.setting.skin";
+const KEY_SEEN_ENABLED_SETTING: &str = "seen.setting.enabled";
 
 const MAX_CUSTOM_SKINS: usize = 20;
 const MAX_IMAGE_DATA_URL_BYTES: usize = 1_500_000;
@@ -123,6 +125,19 @@ impl NyanProgressBar {
         let json = serde_json::to_string(skins)
             .map_err(|e| Error::Failed(format!("serialize custom skins: {e}")))?;
         host::storage::set(KEY_CUSTOM_SKINS, &json)
+    }
+
+    fn clear_override_if_setting_changed(seen_key: &str, current: Option<String>, override_key: &str) {
+        let current = current.unwrap_or_default();
+        let seen = host::storage::get(seen_key).ok().flatten();
+        if let Some(seen) = &seen
+            && *seen != current
+        {
+            let _ = host::storage::delete(override_key);
+        }
+        if seen.as_deref() != Some(current.as_str()) {
+            let _ = host::storage::set(seen_key, &current);
+        }
     }
 
     fn load_options(custom_skins: &[CustomSkin]) -> RuntimeOptions {
@@ -262,11 +277,19 @@ impl NyanProgressBar {
             "Nyan Progress Studio Demo"
         };
         let task = host::begin_task(title, true);
+        // The progress view for this task starts from its built-in default skin and
+        // asks for the plugin state once it is ready. This loop blocks the plugin, so
+        // that request cannot be answered until the demo is over; keep pushing the
+        // state while the loop runs so the selected skin is used from the first frame.
+        Self::push_progress_state();
         // Phase 1: Indeterminate bounce (1.5s)
         let phase1_msg = if is_zh { "不定进度折返中…" } else { "Indeterminate bounce…" };
-        for _ in 0..15 {
+        for tick in 0..15 {
             if task.is_cancelled() {
                 return;
+            }
+            if tick % 3 == 0 {
+                Self::push_progress_state();
             }
             task.report(0, None, Some(phase1_msg));
             std::thread::sleep(Duration::from_millis(100));
@@ -275,6 +298,9 @@ impl NyanProgressBar {
         for step in 0..=25 {
             if task.is_cancelled() {
                 return;
+            }
+            if step % 5 == 0 {
+                Self::push_progress_state();
             }
             let pct = step * 4;
             let msg = if is_zh {
@@ -381,14 +407,28 @@ impl Plugin for NyanProgressBar {
             if let Event::Other { kind, data } = event
                 && kind == "settings-changed"
             {
+                // The host also sends every key once when the plugin loads (each IDE
+                // start), so a listed key does not mean the user changed it. Only drop
+                // the Skin Studio choice when the setting's value really differs from
+                // the one seen last time.
                 if let Ok(keys) = serde_json::from_str::<Vec<String>>(data) {
                     for key in keys {
                         match key.as_str() {
                             "enabled" => {
-                                let _ = host::storage::delete(KEY_ENABLED_OVERRIDE);
+                                let current = host::setting_bool("enabled").map(|b| b.to_string());
+                                Self::clear_override_if_setting_changed(
+                                    KEY_SEEN_ENABLED_SETTING,
+                                    current,
+                                    KEY_ENABLED_OVERRIDE,
+                                );
                             }
                             "skin" => {
-                                let _ = host::storage::delete(KEY_ACTIVE_SKIN_OVERRIDE);
+                                let current = host::setting_string("skin");
+                                Self::clear_override_if_setting_changed(
+                                    KEY_SEEN_SKIN_SETTING,
+                                    current,
+                                    KEY_ACTIVE_SKIN_OVERRIDE,
+                                );
                             }
                             _ => {}
                         }
@@ -603,5 +643,50 @@ mod tests {
             .unwrap()
             .1;
         assert!(msg2.contains("\"enabled\":false"));
+    }
+
+    #[test]
+    fn selected_skin_survives_restart() {
+        let mock = MockHost::install();
+        mock.set_setting("skin", "\"nyan-cat\"");
+        mock.set_setting("enabled", "true");
+        let mut plugin = NyanProgressBar;
+
+        // First load: the host hands over every setting key once.
+        let startup = || Event::Other {
+            kind: "settings-changed".into(),
+            data: r#"["enabled","skin"]"#.into(),
+        };
+        plugin.handle_events(&[startup()], &mock.invocation());
+
+        let select = serde_json::json!({ "op": "select-skin", "skinId": "cyber-pulse" }).to_string();
+        plugin
+            .handle(VIEW_STUDIO, ViewEvent::Message(select), &mock.invocation())
+            .unwrap();
+
+        // IDE restart: a fresh instance, and the same startup event again.
+        let mut restarted = NyanProgressBar;
+        restarted.activate(&mock.context("iysaa.nyan-progress-studio")).unwrap();
+        restarted.handle_events(&[startup()], &mock.invocation());
+        let msg = mock
+            .view_messages()
+            .into_iter()
+            .rev()
+            .find(|(v, _)| v == VIEW_PROGRESS)
+            .unwrap()
+            .1;
+        assert!(msg.contains("\"activeSkinId\":\"cyber-pulse\""), "{msg}");
+
+        // A real change of the Settings value still takes precedence.
+        mock.set_setting("skin", "\"shiba-run\"");
+        restarted.handle_events(&[startup()], &mock.invocation());
+        let msg = mock
+            .view_messages()
+            .into_iter()
+            .rev()
+            .find(|(v, _)| v == VIEW_PROGRESS)
+            .unwrap()
+            .1;
+        assert!(msg.contains("\"activeSkinId\":\"shiba-run\""), "{msg}");
     }
 }

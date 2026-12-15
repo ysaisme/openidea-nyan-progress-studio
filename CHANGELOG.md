@@ -1,3 +1,15 @@
+### 0.1.1
+
+- 修复：选中皮肤在 IDE 重启后被重置回默认皮肤
+- 修复：状态栏演示一开始显示默认皮肤，结束才切换成已选皮肤
+- 修复：IDE 启动后插件未自动激活，需先执行一次命令才生效
+
+---
+
+- Fixed: the selected skin reset to the default after an IDE restart
+- Fixed: the status-bar demo started with the default skin and only switched at the end
+- Fixed: the plugin was not active right after IDE startup until a command ran
+
 ### 0.1.0
 
 - 基于 OpenIDEA 插件 API 1.23 `[[contributes.progressBar]]` 实现状态栏进度条换肤
